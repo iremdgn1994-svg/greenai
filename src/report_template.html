@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Green AI Final Report</title>
+<style>
+@page { size: A4; margin: 18mm 18mm 18mm 18mm; }
+body { font-family: "Times New Roman", Times, serif; font-size: 10.5pt; line-height: 1.3; color: #111; margin: 0; }
+h1 { font-size: 16pt; text-align: center; margin: 0 0 4px; line-height: 1.2; }
+.by { text-align: center; font-size: 10.5pt; margin-bottom: 12px; }
+.abstract { margin: 0 6mm 10px; font-size: 10pt; text-align: justify; }
+h2 { font-size: 12pt; margin: 12px 0 4px; }
+h3 { font-size: 10.5pt; margin: 8px 0 3px; font-style: italic; font-weight: normal; }
+p { margin: 0 0 5px; text-align: justify; }
+ul, ol { margin: 0 0 5px; padding-left: 18px; }
+li { margin-bottom: 2px; text-align: justify; }
+table { border-collapse: collapse; width: 100%; font-size: 9pt; margin: 4px 0 2px; page-break-inside: avoid; }
+th, td { border: 1px solid #999; padding: 2px 5px; text-align: left; vertical-align: top; }
+th { background: #eee; }
+table.small { font-size: 8.5pt; }
+table.results td:nth-child(1) { white-space: nowrap; }
+table.results, table.small { page-break-inside: auto; }
+tr { page-break-inside: avoid; }
+h2, h3 { page-break-after: avoid; }
+h2.appendix { page-break-before: always; }
+.cap { font-size: 9pt; color: #333; margin: 2px 0 10px; text-align: left; }
+figure { margin: 6px 0 4px; text-align: center; page-break-inside: avoid; }
+figure img { max-width: 100%; }
+.fig-half { width: 62%; }
+.fig-wide { width: 78%; }
+code { font-size: 9pt; }
+</style></head><body>
+
+<h1>Green AI: Predicting the Cheapest Sufficient Model from Dataset Characteristics</h1>
+<div class="by">Final Project Report | Makbule İrem Doğan (64230008) | Machine Learning</div>
+<div class="by">Code: <a href="https://github.com/iremdgn1994-svg/greenai">https://github.com/iremdgn1994-svg/greenai</a></div>
+
+<p class="abstract"><b>Abstract.</b> Training the largest available model by default wastes energy when a cheaper model would be almost as accurate. This project trains a meta-model that predicts, from simple characteristics of a tabular dataset, the accuracy and training energy of four candidate models, and picks the cheapest candidate within an accuracy tolerance of the best one. On 40 OpenML-CC18 datasets, evaluated by holding out whole dataset groups, the learned rule with a 1 percentage point (pp) tolerance stayed within tolerance on 82.5% of datasets (always gradient boosting: 70%) and used 12% less estimated training energy than always using gradient boosting (95% interval 1–24%). This saving is fragile: most of it comes from two datasets on which the tolerance was in fact missed, and without them it falls to 2.5%, below a simple dataset-size rule (4.5%). Adding landmarker meta-features reduced the net energy saving. All energy figures are estimates that are essentially proportional to training time.</p>
+
+<h2>1. Introduction</h2>
+<p>The environmental footprint of AI has recently drawn growing public and academic criticism: training and repeatedly re-running ever larger models consumes electricity and, through data-centre cooling, water. In everyday tabular machine learning, practitioners often reach for the most powerful model first, although cheap models are often competitive on this kind of data, and nobody knows in advance which datasets really need an expensive model. This project focuses on energy, one measurable part of this footprint.</p>
+<p>The goal is to learn, from simple dataset characteristics, which candidate model reaches an accuracy close to the best candidate's at the lowest training energy. Two research questions guide the work:</p>
+<ul>
+<li><b>RQ1:</b> Can dataset characteristics predict the accuracy and energy cost of each candidate model on an unseen dataset?</li>
+<li><b>RQ2:</b> How much energy can the learned selection rule save compared with fixed choices, for accuracy tolerances of 0.5, 1, 2 and 5 pp?</li>
+</ul>
+
+<h3>1.1 Related work</h3>
+<p>Green AI argues that efficiency should be reported and evaluated next to accuracy [3]; the energy and cost of training large models have been quantified [4], and tools and reporting practices for measuring them have been proposed [5]. Choosing an algorithm from features of the problem goes back to Rice's algorithm selection problem [6] and is a central idea of meta-learning [7]. On tabular data, tree ensembles often remain stronger than deep networks [8], while a large comparison found that for many datasets the choice between them matters little or less than light tuning [9]. This project combines these lines on a small scale: algorithm selection in which training energy is part of the objective.</p>
+
+<h2>2. Data and Experimental Setup</h2>
+<h3>2.1 Datasets</h3>
+<p>All datasets come from the OpenML-CC18 benchmark suite [1], which contains 72 classification tasks. Before any model was trained, the following filters were fixed: at most 20,000 rows, at most 200 features and at most 30 classes. 52 tasks passed. Thirty of them were sampled with a fixed random seed, and 10 of these were marked as the pilot set. The pilot (40 runs) finished in 42 seconds, so the scope was raised to 40 datasets, the upper end of the planned range, by sampling 10 more from the remaining filtered tasks with the same seed. The full list with OpenML task IDs is in the Appendix.</p>
+
+<h3>2.2 Candidate models and training protocol</h3>
+<p>Four candidates were compared with fixed configurations and the same small budget: logistic regression (max. 1000 iterations), random forest (200 trees), gradient boosting with LightGBM (200 trees) and an MLP (one hidden layer of 64 units, early stopping). Each dataset was split into 75% training and 25% test data (stratified), repeated with 5 random seeds. Preprocessing (median / most-frequent imputation, standard scaling, one-hot encoding) was part of each model's pipeline, so it was fitted on the training split only. All libraries were limited to one thread, so that cost differences come from the models and not from how many cores a library uses. In total, 800 runs (40 datasets × 4 models × 5 seeds) were completed without errors; the full experiment took 5.1 minutes.</p>
+
+<h3>2.3 Cost measurement</h3>
+<p>Training energy was measured with CodeCarbon 3.3.3 [2] around each <code>fit</code> call, on an Apple M5 laptop (16 GB RAM, macOS, Python 3.12). On this machine CodeCarbon has no hardware power counter available and uses its <code>cpu_load</code> mode: it estimates CPU power from the system load and multiplies it by time. The Pearson correlation between estimated energy and wall-clock training time was 0.9998 in the pilot and 0.946 over all 800 runs; the lower value is most likely caused by other processes changing the system load. <b>The energy values are therefore estimates that are essentially proportional to training time.</b> Training time is reported next to energy, and the main conclusions are the same for both (Section 4.3). Only training cost is counted; prediction cost is not.</p>
+
+<h2>3. Method</h2>
+<h3>3.1 Meta-dataset and meta-features</h3>
+<p>For each (dataset, model) pair, accuracy and energy were averaged over the 5 seeds. Each such pair is one row of the meta-dataset (160 rows). The inputs are the dataset's meta-features plus a one-hot code of the candidate model; the targets are (a) the candidate's accuracy minus the mean accuracy of all candidates on that dataset (relative accuracy, in pp), because the rule only compares candidates on the same dataset, and (b) log<sub>10</sub> of the estimated energy.</p>
+<p>Ten simple meta-features were computed: log number of rows, number of features, number of features after one-hot encoding, share of categorical features, number of classes, imbalance ratio (smallest / largest class), normalised class entropy, share of missing values, mean absolute correlation between numeric features, and features per row. Two landmarkers were added in a second feature set: the 3-fold cross-validated accuracy of a decision stump and of Gaussian naive Bayes. All meta-features were computed from each seed's training split only and then averaged. Their computation was timed and measured separately (simple features vs. landmarkers), so that a rule can be charged exactly for the features it uses.</p>
+
+<h3>3.2 Meta-models and validation</h3>
+<p>Two meta-models were trained for each target: ridge regression (with standardisation) and a random forest regressor (300 trees). A third variant is ridge regression with model × meta-feature interaction terms. All were evaluated with <b>leave-one-group-out cross-validation</b>. The three mfeat datasets (fourier, karhunen, morphological) describe the same handwritten digits with different features, so they form one group and are held out together; every other dataset is its own group (38 folds). All rows of a held-out group (every model and seed) are excluded together. Hyperparameters (ridge α ∈ {0.1, 1, 10, 100}; forest minimum leaf size ∈ {1, 3, 5}) were tuned by an inner 5-fold GroupKFold on the training groups only. The base models were never tuned on test data.</p>
+
+<h3>3.3 Selection rule, baselines and metrics</h3>
+<p>For a held-out dataset, the rule takes the candidate with the highest predicted relative accuracy and picks the candidate with the lowest predicted energy among those predicted to be within the tolerance τ ∈ {0.5, 1, 2, 5} pp of it. "Best" always means the best of the four candidates tried. The learned rule was compared with these baselines:</p>
+<ul>
+<li><b>Always gradient boosting</b>, which was also the best fixed model chosen on the training datasets (lowest mean loss) in every fold;</li>
+<li><b>Always logistic regression</b>, the cheapest fixed choice;</li>
+<li><b>Dataset-size rule:</b> logistic regression below a row threshold, gradient boosting above it, with the threshold learned on the training datasets;</li>
+<li><b>Random choice</b>, averaged over the four candidates;</li>
+<li><b>Oracle:</b> the truly cheapest candidate within tolerance (an upper bound, not a real rule).</li>
+</ul>
+<p>The main metrics are the share of datasets on which the chosen model really is within the tolerance, the real accuracy loss of the chosen model, and the total energy saved relative to always using gradient boosting. The learned rule is charged for computing its meta-features. 95% confidence intervals come from 2,000 bootstrap resamples of the 38 dataset groups (not of the runs). As a sensitivity analysis, the whole evaluation was repeated on candidates that received an equal tuning budget: 3 configurations each, chosen on a validation split of the training data, with the energy of the search included in the training cost.</p>
+
+<h2>4. Results</h2>
+<h3>4.1 The candidate models</h3>
+<p>No single model is best everywhere (Table 1, Figure 1). Gradient boosting is the most accurate on average and the best on 16 of 40 datasets, but logistic regression is within 1 pp of the best on half of the datasets at about a tenth of gradient boosting's median energy. The MLP, with its small fixed budget, is neither cheap nor accurate here. This spread is what makes the selection problem worth solving.</p>
+{{CANDIDATES}}
+<p class="cap">Table 1. Candidate models over 40 datasets (accuracy averaged over 5 seeds; loss measured against the best candidate on each dataset).</p>
+<figure><img class="fig-half" src="{{FIG}}/fig1_candidates.png"><figcaption class="cap">Figure 1. Mean accuracy loss against median training energy per run (log scale). Bars show the interquartile range of energy over the 40 datasets.</figcaption></figure>
+
+<h3>4.2 How well does the meta-model predict? (RQ1)</h3>
+<p>Table 2 includes a reference that ignores the dataset and predicts each model's average over the training datasets. For energy, the random forest meta-model is far better than this reference (mean absolute error of log<sub>10</sub> energy 0.19 vs. 0.46, i.e. within a factor of about 1.5). For relative accuracy the gain is small (2.17 vs. 2.41 pp), and the error is larger than the smaller tolerances. The plain ridge model cannot work as a selector: it is additive in the dataset features and the model code, so the predicted difference between two models is the same on every dataset. Adding interaction terms removes this restriction but did not lower the accuracy error.</p>
+{{ERRORS}}
+<p class="cap">Table 2. Leave-one-group-out prediction errors of the meta-models.</p>
+
+<h3>4.3 Selection results (RQ2)</h3>
+<p>At 1 pp (Figure 2), the learned rule (random forest, simple features) chose gradient boosting on 25 datasets, logistic regression on 14 and random forest on 1. It stayed within tolerance on 82.5% of datasets (always gradient boosting: 70%), with a mean loss of 0.68 vs. 0.91 pp and 11.8% less energy, about a third of the oracle's 35.2%. The size rule met the tolerance more often (87.5%) but saved 3.9%. Always using logistic regression saved 94% but met the tolerance on only half of the datasets, with losses of up to 29 pp. Time and energy savings differed by at most 2.5 pp for every rule and tolerance.</p>
+<figure><img class="fig-wide" src="{{FIG}}/fig2_tradeoff.png"><figcaption class="cap">Figure 2. Share of datasets within 1 pp of the best candidate against energy saved relative to always using gradient boosting. Bars are 95% bootstrap intervals over dataset groups. Blue: learned rules (hollow: with landmarkers); orange: oracle; grey: baselines.</figcaption></figure>
+<p>Table 3 shows all tolerances. The learned rule saves more as the tolerance grows (55.5% at 5 pp), but at 5 pp it meets the tolerance less often than always using gradient boosting (90% vs. 100%). The ridge variants are not shown: without interactions the rule chose gradient boosting everywhere at 0.5 and 1 pp; with interactions it saved 26% at 1 pp but met the tolerance no more often than always using gradient boosting (70%).</p>
+{{RESULTS}}
+<p class="cap">Table 3. Selection results with 95% bootstrap intervals in brackets. Energy saved is computed on total energy over all datasets; the learned rules include the cost of their meta-features.</p>
+<figure><img class="fig-half" src="{{FIG}}/fig3_tolerance.png"><figcaption class="cap">Figure 3. Energy saved relative to always using gradient boosting as the accuracy tolerance grows.</figcaption></figure>
+
+<h3>4.4 Is the learned rule really better?</h3>
+<p>Paired bootstrap differences (Table 4) show that the learned rule saves more energy than always using gradient boosting at 1, 2 and 5 pp (intervals above zero, at 1 pp only barely), but not clearly at 0.5 pp. At 0.5 pp, however, it meets the tolerance clearly more often than always using gradient boosting (+17.8 pp, interval 2.2 to 34.2). Against the size rule, the energy difference is clear only at 5 pp, and the difference in tolerance met is not clear at any tolerance.</p>
+{{DIFFS}}
+<p class="cap">Table 4. Paired bootstrap differences (learned rule with simple features minus the alternative), mean and 95% interval.</p>
+
+<h3>4.5 Landmarkers and the cost of selecting</h3>
+<p>The simple meta-features cost a median of 0.05 J per dataset and the two landmarkers 0.38 J, more than training logistic regression (median 0.14 J). With landmarkers the rule met the 1 pp tolerance more often (87.5%) but saved only 2.3%. Features used for selecting must be very cheap.</p>
+<p><b>One-off cost.</b> The 800 training runs used about 2,470 J and the meta-features about 148 J, about 2,620 J in total (fitting the meta-models was not measured). At 1 pp the rule saved 0.55 J per selection on average, so roughly 4,800 selections would be needed to pay this back.</p>
+
+<h3>4.6 How robust is the saving?</h3>
+<p>The net saving is concentrated. On mfeat-fourier the rule chose random forest instead of the much more expensive gradient boosting; this single choice gives 66% of the net saving, and it lost 1.76 pp, more than the tolerance. The second largest contributor, segment (16%), is a logistic regression choice that lost 7.4 pp. Table 5 repeats the 1 pp results without some datasets (no retraining).</p>
+{{SENSITIVITY}}
+<p class="cap">Table 5. Sensitivity of the 1 pp results to influential datasets.</p>
+
+<h3>4.7 Effect of the validation scheme and of tuning</h3>
+{{PROTOCOLS}}
+<p class="cap">Table 6. Results at 1 pp under three settings (95% interval in brackets).</p>
+<p>Holding out the mfeat sets together, instead of one dataset at a time, lowers the learned rule's saving from 16.0% to 11.8%: without grouping the figure is optimistic. With an equal tuning budget the learned rule saved 16.0% (95% interval 4–34%) and stayed within tolerance on 82.5% of datasets (always gradient boosting: 72.5%; size rule: 90% and 2.9%). The saving is still concentrated: two datasets (mfeat-fourier and MiceProtein) give 71% of it, and without them it is 5.5% (size rule: 3.4%). The learned rule therefore saves more than the size rule in this setting too, but meets the tolerance less often.</p>
+
+<h3>4.8 Macro-F1 and error analysis</h3>
+{{MACROF1}}
+<p class="cap">Table 7. Macro-F1 of the candidates (fixed settings).</p>
+<p>Macro-F1 gives the same broad picture as accuracy: gradient boosting is strongest. At 1 pp the learned rule's choices lose more macro-F1 (0.93 pp) than always using gradient boosting (0.73 pp) or the size rule (0.66 pp), although their accuracy loss is lower than gradient boosting's. The rule targets accuracy only.</p>
+<div style="page-break-inside:avoid">{{MISSED}}
+<p class="cap">Table 8. The seven datasets on which the learned rule missed the 1 pp tolerance.</p></div>
+<p>In four of the seven cases the rule kept gradient boosting although another model was better, so the error is inherited from the default. The other three are cheaper choices that lost accuracy; segment is the worst.</p>
+
+<h2>5. Discussion and Limitations</h2>
+<ul>
+<li><b>The saving is fragile.</b> Energy is totalled over all datasets, so a few expensive ones dominate. Most of the net saving comes from two choices that violate the tolerance (Section 4.6); on a typical dataset the rule keeps gradient boosting and only adds the meta-feature cost.</li>
+<li><b>Energy is an estimate.</b> Without a hardware power counter, CodeCarbon's estimate is proportional to training time, and its absolute values depend on an assumed power model. The comparison between models is meaningful; the absolute joules are not.</li>
+<li><b>Small meta-dataset.</b> 40 datasets give wide intervals. Some other datasets may also be related (for example the NASA software defect sets kc1, jm1, pc3, pc4) but were not grouped. The same holds for dna and splice, which come from the same splice-junction gene data.</li>
+<li><b>Analyses added after the first results.</b> Grouped validation, the interaction ridge, the reference predictor, the tuning experiment and the robustness analysis were added after the first results had been seen.</li>
+<li><b>Proposal.</b> The main experiment uses fixed settings; the promised equal tuning budget is covered by the sensitivity experiment. SHAP analysis, listed as optional, was not done.</li>
+<li><b>Scope.</b> Only small and medium tabular classification datasets, only training energy, and only one laptop were studied. In this setting the absolute energy involved is tiny (about 2,500 J for all 800 runs); the value of the method lies in how it would scale to repeated or larger training jobs.</li>
+</ul>
+
+<h2>6. Conclusion</h2>
+<p>Simple dataset characteristics predict the training energy of candidate models well, but their relative accuracy only slightly better than a per-model average (RQ1). As a selection rule with a 1 pp tolerance, the meta-model saved 12% of the energy of always using gradient boosting, but this rests on very few datasets and does not survive removing them (RQ2). The data therefore do not show that the learned rule is better than a simple dataset-size rule. At 5 pp the picture is different: even without those two datasets the rule saves 49% (size rule 15%), at the price of meeting the tolerance less often (92% vs. 97%). The practical lessons are that selection signals must be cheap, that related datasets must be held out together, and that a saving computed on total energy should always be checked dataset by dataset.</p>
+
+<h2>References</h2>
+<p>[1] B. Bischl et al., "OpenML Benchmarking Suites," <i>NeurIPS Datasets and Benchmarks Track</i>, 2021 (arXiv:1708.03731).<br>
+[2] CodeCarbon documentation, https://docs.codecarbon.io (version 3.3.3 used).<br>
+[3] R. Schwartz, J. Dodge, N. A. Smith, O. Etzioni, "Green AI," <i>Communications of the ACM</i>, 2020.<br>
+[4] E. Strubell, A. Ganesh, A. McCallum, "Energy and Policy Considerations for Deep Learning in NLP," <i>ACL</i>, 2019.<br>
+[5] P. Henderson et al., "Towards the Systematic Reporting of the Energy and Carbon Footprints of Machine Learning," <i>Journal of Machine Learning Research</i>, 2020.<br>
+[6] J. R. Rice, "The Algorithm Selection Problem," <i>Advances in Computers</i>, 15, 65–118, 1976.<br>
+[7] J. Vanschoren, "Meta-Learning," in <i>Automated Machine Learning</i>, Springer, 2019.<br>
+[8] L. Grinsztajn, E. Oyallon, G. Varoquaux, "Why do tree-based models still outperform deep learning on typical tabular data?," <i>NeurIPS Datasets and Benchmarks</i>, 2022.<br>
+[9] D. McElfresh et al., "When Do Neural Nets Outperform Boosted Trees on Tabular Data?," <i>NeurIPS Datasets and Benchmarks</i>, 2023.</p>
+
+<h2 class="appendix">Appendix A: Datasets</h2>
+<p>Code and results: <code>src/</code> (select_datasets, run_experiments, meta_features, evaluate, analysis, build_report) and <code>results/</code>; see README.</p>
+{{DATASETS}}
+<p class="cap">Table A1. The 40 OpenML-CC18 datasets used, sorted by size.</p>
+{{CODE}}
+</body></html>
