@@ -1,0 +1,37 @@
+tolerance_pp,case,rule,removed,n,tolerance_met_%,energy_saved_%
+0.5,all,meta:random_forest:simple,,40,70.0,9.480000680800227
+0.5,all,size_rule,,40,75.0,3.7248309897500387
+0.5,all,always_gradient_boosting,,40,52.5,0.0
+0.5,without_top2,meta:random_forest:simple,mfeat-fourier; segment,38,73.68421052631578,1.644672159052396
+0.5,without_top2,size_rule,mfeat-fourier; segment,38,73.68421052631578,4.312030600037209
+0.5,without_top2,always_gradient_boosting,mfeat-fourier; segment,38,50.0,0.0
+0.5,without_mfeat,meta:random_forest:simple,mfeat-fourier; mfeat-karhunen; mfeat-morphological,37,72.97297297297297,2.3149714987609094
+0.5,without_mfeat,size_rule,mfeat-fourier; mfeat-karhunen; mfeat-morphological,37,75.67567567567568,4.802346692222159
+0.5,without_mfeat,always_gradient_boosting,mfeat-fourier; mfeat-karhunen; mfeat-morphological,37,51.35135135135135,0.0
+1.0,all,meta:random_forest:simple,,40,82.5,11.823701687922783
+1.0,all,size_rule,,40,87.5,3.850127586102292
+1.0,all,always_gradient_boosting,,40,70.0,0.0
+1.0,without_top2,meta:random_forest:simple,mfeat-fourier; segment,38,86.8421052631579,2.52733889716128
+1.0,without_top2,size_rule,mfeat-fourier; segment,38,86.8421052631579,4.4570795322003365
+1.0,without_top2,always_gradient_boosting,mfeat-fourier; segment,38,68.42105263157895,0.0
+1.0,without_mfeat,meta:random_forest:simple,mfeat-fourier; mfeat-karhunen; mfeat-morphological,37,86.48648648648648,5.33665618998177
+1.0,without_mfeat,size_rule,mfeat-fourier; mfeat-karhunen; mfeat-morphological,37,89.1891891891892,4.963888973387309
+1.0,without_mfeat,always_gradient_boosting,mfeat-fourier; mfeat-karhunen; mfeat-morphological,37,70.27027027027027,0.0
+2.0,all,meta:random_forest:simple,,40,92.5,20.15281627193949
+2.0,all,size_rule,,40,92.5,12.63817095394726
+2.0,all,always_gradient_boosting,,40,87.5,0.0
+2.0,without_top2,meta:random_forest:simple,mfeat-fourier; segment,38,94.73684210526315,12.16949368386917
+2.0,without_top2,size_rule,mfeat-fourier; segment,38,92.10526315789474,14.630510761933701
+2.0,without_top2,always_gradient_boosting,mfeat-fourier; segment,38,86.8421052631579,0.0
+2.0,without_mfeat,meta:random_forest:simple,mfeat-fourier; mfeat-karhunen; mfeat-morphological,37,94.5945945945946,16.075209424145044
+2.0,without_mfeat,size_rule,mfeat-fourier; mfeat-karhunen; mfeat-morphological,37,94.5945945945946,16.294129490288476
+2.0,without_mfeat,always_gradient_boosting,mfeat-fourier; mfeat-karhunen; mfeat-morphological,37,89.1891891891892,0.0
+5.0,all,meta:random_forest:simple,,40,90.0,55.515578392784704
+5.0,all,size_rule,,40,97.5,12.63817095394726
+5.0,all,always_gradient_boosting,,40,100.0,0.0
+5.0,without_top2,meta:random_forest:simple,mfeat-fourier; segment,38,92.10526315789474,48.94403155701138
+5.0,without_top2,size_rule,mfeat-fourier; segment,38,97.36842105263158,14.630510761933701
+5.0,without_top2,always_gradient_boosting,mfeat-fourier; segment,38,100.0,0.0
+5.0,without_mfeat,meta:random_forest:simple,mfeat-fourier; mfeat-karhunen; mfeat-morphological,37,89.1891891891892,43.28456479450145
+5.0,without_mfeat,size_rule,mfeat-fourier; mfeat-karhunen; mfeat-morphological,37,97.2972972972973,16.294129490288476
+5.0,without_mfeat,always_gradient_boosting,mfeat-fourier; mfeat-karhunen; mfeat-morphological,37,100.0,0.0

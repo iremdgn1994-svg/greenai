@@ -1,0 +1,8 @@
+name,chosen,best,loss_pp
+segment,logreg,gradient_boosting,7.439446366782008
+cmc,gradient_boosting,mlp,4.823848238482398
+mfeat-morphological,gradient_boosting,logreg,4.359999999999999
+mfeat-fourier,random_forest,gradient_boosting,1.759999999999991
+balance-scale,gradient_boosting,logreg,1.4012738853503066
+credit-g,logreg,gradient_boosting,1.2000000000000028
+pc3,gradient_boosting,random_forest,1.0230179028132937
